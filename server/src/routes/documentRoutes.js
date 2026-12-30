@@ -5,6 +5,7 @@ const {
   uploadDocument,
   listDocuments,
   getDocumentById,
+  downloadDocument,
   deleteDocument,
 } = require('../controllers/documentController');
 
@@ -14,6 +15,7 @@ router.use(authMiddleware);
 
 router.post('/', uploadMiddleware, uploadDocument);
 router.get('/', listDocuments);
+router.get('/:id/download', downloadDocument);
 router.get('/:id', getDocumentById);
 router.delete('/:id', deleteDocument);
 

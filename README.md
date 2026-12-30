@@ -122,10 +122,11 @@ npm run dev
 
 - Passwords are hashed with `bcryptjs` and never stored or returned in plain text.
 - All document, AI, dashboard, and history endpoints require a valid JWT (`Authorization: Bearer <token>`) and scope queries to `req.user`.
-- Uploaded files use `crypto.randomUUID()` filenames, 5 MB size limits, extension/MIME checks, and `%PDF-` magic-byte verification.
+- Uploaded files are stored in **MongoDB GridFS** (bucket `documents`) using `multer.memoryStorage()` so files persist across stateless deployments (e.g., Render free tier), with `crypto.randomUUID()` filenames, 5 MB size limits, extension/MIME checks, and `%PDF-` magic-byte verification.
 - API keys and secrets are read from `.env` and never exposed in responses.
 
 ## Known Limitations
 
+- **MongoDB Atlas Free Tier (M0)**: Storage is capped at 512 MB total across collections and GridFS chunks (`documents.files` and `documents.chunks`), so large volumes of uploaded files will consume quota quickly.
 - Scanned/image-only PDFs without embedded text layers produce empty `extractedText`.
 - Live Gemini API responses require a valid `GEMINI_API_KEY` in `server/.env`.

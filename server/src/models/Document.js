@@ -22,8 +22,8 @@ const documentSchema = new mongoose.Schema(
       ref: 'User',
       required: true,
     },
-    filePath: {
-      type: String,
+    gridFsFileId: {
+      type: mongoose.Schema.Types.ObjectId,
     },
     extractedText: {
       type: String,

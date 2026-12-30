@@ -5,8 +5,7 @@
 ```mermaid
 flowchart LR
     Client["React + TypeScript + Tailwind (Vite)"] -->|REST + JWT Bearer| API["Express.js Server"]
-    API -->|Mongoose| DB[("MongoDB")]
-    API -->|Disk Storage| Uploads["server/uploads/"]
+    API -->|Mongoose| DB[("MongoDB + GridFS (documents bucket)")]
     API -->|"@google/genai"| Gemini["Google Gemini API"]
 ```
 
@@ -21,10 +20,10 @@ flowchart LR
 - **Entry Point (`server.js`)**: Connects to MongoDB via `config/db.js` before starting Express with `cors()` and `express.json()`.
 - **Middleware (`middleware/`)**:
   - `authMiddleware.js`: Verifies `Authorization: Bearer <token>` and attaches `req.user = decoded.userId`.
-  - `uploadMiddleware.js`: Configures `multer.diskStorage` in `server/uploads/` with 5 MB limits and extension/MIME filtering.
+  - `uploadMiddleware.js`: Configures `multer.memoryStorage()` with 5 MB limits and extension/MIME filtering.
 - **Controllers & Services**:
   - `authController.js`: Handles `/signup` and `/login`.
-  - `documentController.js` + `documentService.js`: Handles upload, UTF-8 / `pdf-parse` text extraction, `%PDF-` signature validation, listing/filtering, preview, and deletion.
+  - `documentController.js` + `documentService.js`: Extracts text directly from uploaded buffers (UTF-8 / `pdf-parse` with `%PDF-` signature validation), streams original files into MongoDB GridFS (`documents` bucket), serves preview/download streams (`GET /api/documents/:id/download`), and deletes both metadata and GridFS files.
   - `askController.js` + `aiService.js`: Validates ownership, sends document text + question to Gemini, and persists Q&A.
   - `historyController.js`: Queries `Conversation` with `documentId`, `search`, and pagination.
   - `dashboardController.js`: Aggregates counts and latest 5 records using `Promise.all`.
@@ -32,5 +31,5 @@ flowchart LR
 ## MongoDB Models & Relationships
 
 - **User**: `name`, `email` (unique), `passwordHash`, `timestamps`.
-- **Document**: `name`, `originalName`, `fileType`, `fileSize`, `owner` (ref `User`), `filePath`, `extractedText`, `timestamps`.
+- **Document**: `name`, `originalName`, `fileType`, `fileSize`, `owner` (ref `User`), `gridFsFileId` (ObjectId in GridFS `documents` bucket), `extractedText`, `timestamps`.
 - **Conversation**: `user` (ref `User`), `document` (ref `Document`), `question`, `response`, `timestamps`.
