@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useAuth } from '../context/AuthContext';
 import {
   deleteDocumentById,
@@ -42,19 +42,26 @@ export function DocumentsPage() {
   const [isPreviewLoading, setIsPreviewLoading] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
+  const [searchInput, setSearchInput] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
+  const [selectedFileType, setSelectedFileType] = useState('');
+
   const loadDocuments = useCallback(async () => {
     if (!token) return;
     setIsLoading(true);
     setError(null);
     try {
-      const list = await fetchDocuments(token);
+      const list = await fetchDocuments(token, {
+        search: appliedSearch,
+        fileType: selectedFileType || undefined,
+      });
       setDocuments(list);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load documents.');
     } finally {
       setIsLoading(false);
     }
-  }, [token]);
+  }, [token, appliedSearch, selectedFileType]);
 
   useEffect(() => {
     void loadDocuments();
@@ -146,6 +153,17 @@ export function DocumentsPage() {
     }
   };
 
+  const handleSearchSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setAppliedSearch(searchInput.trim());
+  };
+
+  const handleClearFilters = () => {
+    setSearchInput('');
+    setAppliedSearch('');
+    setSelectedFileType('');
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -192,6 +210,48 @@ export function DocumentsPage() {
             {success}
           </div>
         )}
+      </section>
+
+      {/* Search & Filter */}
+      <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 shadow-sm">
+        <form onSubmit={handleSearchSubmit} className="flex flex-col md:flex-row gap-3">
+          <input
+            type="text"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            placeholder="Search documents by name..."
+            className="flex-1 rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-600 focus:outline-none focus:ring-1 focus:ring-indigo-600"
+          />
+
+          <select
+            value={selectedFileType}
+            onChange={(e) => setSelectedFileType(e.target.value)}
+            aria-label="Filter by file type"
+            className="md:w-44 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-1 focus:ring-indigo-600"
+          >
+            <option value="">All Types</option>
+            <option value="pdf">PDF</option>
+            <option value="txt">TXT</option>
+            <option value="md">MD</option>
+          </select>
+
+          <button
+            type="submit"
+            className="px-4 py-2 rounded-lg text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 transition-colors cursor-pointer"
+          >
+            Search
+          </button>
+
+          {(appliedSearch || selectedFileType) && (
+            <button
+              type="button"
+              onClick={handleClearFilters}
+              className="px-4 py-2 rounded-lg text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
+            >
+              Clear
+            </button>
+          )}
+        </form>
       </section>
 
       {/* Documents List */}

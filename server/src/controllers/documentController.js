@@ -53,9 +53,29 @@ const uploadDocument = async (req, res) => {
   }
 };
 
+const ALLOWED_FILE_TYPES = new Set(['pdf', 'txt', 'md']);
+const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 const listDocuments = async (req, res) => {
   try {
-    const documents = await Document.find({ owner: req.user })
+    const { search, fileType } = req.query;
+    const filter = { owner: req.user };
+
+    if (fileType && typeof fileType === 'string' && fileType.trim()) {
+      const normalizedType = fileType.trim().toLowerCase();
+      if (!ALLOWED_FILE_TYPES.has(normalizedType)) {
+        return res
+          .status(400)
+          .json({ message: 'Invalid fileType filter. Allowed values: pdf, txt, md' });
+      }
+      filter.fileType = normalizedType;
+    }
+
+    if (search && typeof search === 'string' && search.trim()) {
+      filter.originalName = new RegExp(escapeRegex(search.trim()), 'i');
+    }
+
+    const documents = await Document.find(filter)
       .select('-extractedText -filePath')
       .sort({ createdAt: -1 });
 

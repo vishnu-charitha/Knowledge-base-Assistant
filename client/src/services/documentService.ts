@@ -12,8 +12,23 @@ async function parseErrorMessage(response: Response, fallback: string): Promise<
   return fallback;
 }
 
-export async function fetchDocuments(token: string): Promise<DocumentItem[]> {
-  const response = await fetch(`${API_BASE_URL}/api/documents`, {
+export interface DocumentQueryParams {
+  search?: string;
+  fileType?: string;
+}
+
+export async function fetchDocuments(
+  token: string,
+  params: DocumentQueryParams = {}
+): Promise<DocumentItem[]> {
+  const query = new URLSearchParams();
+  if (params.search && params.search.trim()) query.set('search', params.search.trim());
+  if (params.fileType) query.set('fileType', params.fileType);
+
+  const qs = query.toString();
+  const url = `${API_BASE_URL}/api/documents${qs ? `?${qs}` : ''}`;
+
+  const response = await fetch(url, {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!response.ok) {
